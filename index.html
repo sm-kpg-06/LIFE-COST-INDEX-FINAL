@@ -1,0 +1,3224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeCostIQ - Household Financial Intelligence Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * { font-family: 'Inter', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .sidebar-item {
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+        }
+        
+        .expandable-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .expandable-content.expanded {
+            max-height: 500px;
+        }
+        
+        .rotate-arrow {
+            transition: transform 0.3s ease;
+        }
+        
+        .rotate-arrow.rotated {
+            transform: rotate(180deg);
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .chat-message { animation: slideIn 0.3s ease; }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .risk-low { color: #10b981; }
+        .risk-medium { color: #f59e0b; }
+        .risk-high { color: #ef4444; }
+        
+        .scroll-hide::-webkit-scrollbar { display: none; }
+        
+        .google-btn {
+            background: #4285f4;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .google-btn:hover {
+            background: #357ae8;
+            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.4);
+        }
+        
+        .error-shake {
+            animation: shake 0.5s;
+            border-color: #ef4444 !important;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .success-pulse {
+            animation: pulse 0.5s;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .day-cell {
+            min-height: 100px;
+            transition: all 0.2s;
+        }
+        
+        .day-cell:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .expense-tag {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin: 2px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="text-gray-100 overflow-x-hidden">
+
+    <!-- Authentication Container -->
+    <div id="auth-container" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md">
+            
+            <!-- Login Form -->
+            <div id="login-form" class="glass-card rounded-2xl p-8 fade-in">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-chart-line text-2xl text-white"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold gradient-text mb-2">LifeCostIQ</h1>
+                    <p class="text-gray-400 text-sm">Premium Cost of Living & Budget Intelligence</p>
+                </div>
+                
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-gray-300">Email Address</label>
+                        <input type="email" id="login-email" class="input-field w-full px-4 py-3 rounded-lg" placeholder="Enter your email" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-gray-300">Password</label>
+                        <input type="password" id="login-password" class="input-field w-full px-4 py-3 rounded-lg" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="btn-primary w-full py-3 rounded-lg font-semibold text-white">
+                        Sign In
+                    </button>
+                </form>
+                
+                <div class="mt-6 text-center">
+                    <p class="text-gray-400 text-sm">Don't have an account? 
+                        <button onclick="toggleAuth('signup')" class="text-blue-400 hover:text-blue-300 font-medium">Sign Up</button>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Signup Form -->
+            <div id="signup-form" class="glass-card rounded-2xl p-8 hidden fade-in max-h-[90vh] overflow-y-auto">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-plus text-2xl text-white"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold gradient-text">Create Account</h1>
+                    <p class="text-gray-400 text-xs mt-1">Step <span id="signup-step">1</span> of 3</p>
+                </div>
+                
+                <!-- Step 1: Basic Info -->
+                <div id="signup-step-1" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-gray-300">Full Name <span class="text-red-400">*</span></label>
+                            <input type="text" id="signup-name" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Full name" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-gray-300">Age <span class="text-red-400">*</span></label>
+                            <input type="number" id="signup-age" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Age" min="1" max="120" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Gender <span class="text-red-400">*</span></label>
+                        <select id="signup-gender" class="input-field w-full px-3 py-2 rounded-lg text-sm" required>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Email <span class="text-red-400">*</span></label>
+                        <input type="email" id="signup-email" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Email address" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Password <span class="text-red-400">*</span></label>
+                        <input type="password" id="signup-password" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Min 8 chars, 1 digit, 1 special" required oninput="validatePassword()">
+                        <div id="password-strength" class="mt-2 flex gap-1">
+                            <div class="h-1 flex-1 bg-gray-700 rounded"></div>
+                            <div class="h-1 flex-1 bg-gray-700 rounded"></div>
+                            <div class="h-1 flex-1 bg-gray-700 rounded"></div>
+                        </div>
+                        <p id="password-error" class="text-red-400 text-xs mt-1 hidden">Password must be 8+ chars with 1 digit and 1 special character</p>
+                    </div>
+                    <button onclick="nextStep(2)" class="btn-primary w-full py-3 rounded-lg font-semibold text-white">
+                        Next Step <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+                
+                <!-- Step 2: Location & Family -->
+                <div id="signup-step-2" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Current City <span class="text-red-400">*</span></label>
+                        <select id="signup-city" class="input-field w-full px-3 py-2 rounded-lg text-sm" required>
+                            <option value="">-- Select City --</option>
+                            <option value="ahmedabad">Ahmedabad</option>
+                            <option value="bangalore">Bangalore</option>
+                            <option value="bhopal">Bhopal</option>
+                            <option value="bhubaneswar">Bhubaneswar</option>
+                            <option value="chandigarh">Chandigarh</option>
+                            <option value="chennai">Chennai</option>
+                            <option value="coimbatore">Coimbatore</option>
+                            <option value="dehradun">Dehradun</option>
+                            <option value="delhi">Delhi</option>
+                            <option value="gurgaon">Gurgaon</option>
+                            <option value="guwahati">Guwahati</option>
+                            <option value="hyderabad">Hyderabad</option>
+                            <option value="indore">Indore</option>
+                            <option value="jaipur">Jaipur</option>
+                            <option value="kochi">Kochi</option>
+                            <option value="kolkata">Kolkata</option>
+                            <option value="lucknow">Lucknow</option>
+                            <option value="mumbai">Mumbai</option>
+                            <option value="navi mumbai">Navi Mumbai</option>
+                            <option value="noida">Noida</option>
+                            <option value="patna">Patna</option>
+                            <option value="pune">Pune</option>
+                            <option value="rajkot">Rajkot</option>
+                            <option value="surat">Surat</option>
+                            <option value="thane">Thane</option>
+                            <option value="thiruvananthapuram">Thiruvananthapuram</option>
+                            <option value="vadodara">Vadodara</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-gray-300">Family Members <span class="text-red-400">*</span></label>
+                            <input type="number" id="signup-family-size" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Total" min="1" required onchange="updateEarningMembers()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-gray-300">Earning Members <span class="text-red-400">*</span></label>
+                            <input type="number" id="signup-earning-members" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Working" min="1" required onchange="validateEarningMembers()">
+                            <p id="earning-error" class="text-red-400 text-xs hidden">Cannot exceed family size</p>
+                        </div>
+                    </div>
+                    <div id="salary-inputs" class="space-y-2 max-h-40 overflow-y-auto">
+                        <!-- Dynamic salary inputs -->
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Number of Kids <span class="text-red-400">*</span></label>
+                        <input type="number" id="signup-kids" class="input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="0" min="0" required onchange="showKidsEducation()">
+                    </div>
+                    <div id="kids-education" class="space-y-2 hidden">
+                        <!-- Dynamic kids education inputs -->
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="prevStep(1)" class="flex-1 py-3 rounded-lg font-semibold border border-gray-600 hover:bg-gray-800">
+                            <i class="fas fa-arrow-left mr-2"></i> Back
+                        </button>
+                        <button onclick="nextStep(3)" class="flex-1 btn-primary py-3 rounded-lg font-semibold text-white">
+                            Next <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Preferences -->
+                <div id="signup-step-3" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-gray-300">Food Lifestyle</label>
+                        <select id="pref-food" class="input-field w-full px-3 py-2 rounded-lg text-sm">
+                            <option value="basic">Basic (Home cooked mostly)</option>
+                            <option value="medium" selected>Medium (Mix of home/outside)</option>
+                            <option value="luxury">Luxury (Frequent dining out)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-gray-300">Transport Preference</label>
+                        <select id="pref-transport" class="input-field w-full px-3 py-2 rounded-lg text-sm">
+                            <option value="public">Public Transport</option>
+                            <option value="private">Private Vehicle</option>
+                            <option value="mixed" selected>Mixed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 text-gray-300">Housing Preference</label>
+                        <select id="pref-housing" class="input-field w-full px-3 py-2 rounded-lg text-sm">
+                            <option value="inside">City Center</option>
+                            <option value="outside" selected>Outside Center</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-3 mt-6">
+                        <button onclick="prevStep(2)" class="flex-1 py-3 rounded-lg font-semibold border border-gray-600 hover:bg-gray-800">
+                            <i class="fas fa-arrow-left mr-2"></i> Back
+                        </button>
+                        <button onclick="handleSignup()" class="flex-1 btn-primary py-3 rounded-lg font-semibold text-white">
+                            <i class="fas fa-check mr-2"></i> Create Account
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center">
+                    <p class="text-gray-400 text-sm">Already have an account? 
+                        <button onclick="toggleAuth('login')" class="text-blue-400 hover:text-blue-300 font-medium">Sign In</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Application -->
+    <div id="app-container" class="hidden min-h-screen flex">
+        <!-- Sidebar -->
+        <aside class="w-64 glass-card fixed h-full z-50 overflow-y-auto scroll-hide hidden md:block">
+            <div class="p-6 border-b border-gray-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-chart-line text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg gradient-text">LifeCostIQ</h2>
+                        <p class="text-xs text-gray-400">Financial Platform</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="p-4 space-y-1">
+                <button onclick="navigateTo('dashboard', event)" class="sidebar-item active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-home text-blue-400"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="navigateTo('expense-analyzer', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-calculator text-green-400"></i>
+                    <span>Expense Analyzer</span>
+                </button>
+                <button onclick="navigateTo('emi-manager', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-university text-purple-400"></i>
+                    <span>EMI Manager</span>
+                </button>
+                <button onclick="navigateTo('weekly-expense', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-calendar-week text-yellow-400"></i>
+                    <span>Weekly Expense</span>
+                </button>
+                <button onclick="navigateTo('weekly-report', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-chart-bar text-orange-400"></i>
+                    <span>Weekly Report</span>
+                </button>
+                <button onclick="navigateTo('monthly-expense', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-calendar-alt text-red-400"></i>
+                    <span>Monthly Expense</span>
+                </button>
+                <button onclick="navigateTo('monthly-report', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-file-invoice-dollar text-pink-400"></i>
+                    <span>Monthly Report</span>
+                </button>
+                <button onclick="navigateTo('city-comparison', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-city text-indigo-400"></i>
+                    <span>City Comparison</span>
+                </button>
+                <button onclick="navigateTo('forecast-lab', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-flask text-cyan-400"></i>
+                    <span>Forecast Lab</span>
+                </button>
+                <button onclick="navigateTo('ai-assistant', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-robot text-teal-400"></i>
+                    <span>AI Assistant</span>
+                </button>
+                <div class="border-t border-gray-700 my-4"></div>
+                <button onclick="navigateTo('profile', event)" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left">
+                    <i class="fas fa-user text-gray-400"></i>
+                    <span>Profile</span>
+                </button>
+                <button onclick="logout()" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-red-400 hover:text-red-300">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </nav>
+        </aside>
+        
+        <!-- Mobile Header -->
+        <div class="md:hidden fixed top-0 left-0 right-0 glass-card z-50 p-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white text-sm"></i>
+                </div>
+                <span class="font-bold gradient-text">LifeCostIQ</span>
+            </div>
+            <button onclick="toggleMobileMenu()" class="text-white">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden fixed inset-0 z-40 bg-gray-900 bg-opacity-95 md:hidden pt-16">
+            <div class="p-4 space-y-2">
+                <button onclick="navigateTo('dashboard', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Dashboard</button>
+                <button onclick="navigateTo('expense-analyzer', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Expense Analyzer</button>
+                <button onclick="navigateTo('emi-manager', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">EMI Manager</button>
+                <button onclick="navigateTo('weekly-expense', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Weekly Expense</button>
+                <button onclick="navigateTo('weekly-report', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Weekly Report</button>
+                <button onclick="navigateTo('monthly-expense', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Monthly Expense</button>
+                <button onclick="navigateTo('monthly-report', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Monthly Report</button>
+                <button onclick="navigateTo('city-comparison', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">City Comparison</button>
+                <button onclick="navigateTo('forecast-lab', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">Forecast Lab</button>
+                <button onclick="navigateTo('ai-assistant', event); toggleMobileMenu()" class="w-full glass-card p-4 rounded-lg text-left">AI Assistant</button>
+                <button onclick="logout()" class="w-full glass-card p-4 rounded-lg text-left text-red-400">Logout</button>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <main class="flex-1 md:ml-64 p-4 md:p-8 pt-20 md:pt-8 overflow-y-auto">
+            <!-- Welcome Header -->
+            <div class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 id="welcome-message" class="text-3xl font-bold text-white mb-1">Hi there 👋</h1>
+                    <p class="text-gray-400">Welcome back to your financial intelligence workspace</p>
+                    <!-- Live data status pill -->
+                    <div id="data-status-pill" class="inline-flex items-center gap-2 mt-2 px-3 py-1 rounded-full text-xs glass-card">
+                        <span id="data-status-dot" class="w-2 h-2 rounded-full bg-gray-500 animate-pulse"></span>
+                        <span id="data-status-text">Checking live data...</span>
+                        <span id="data-last-updated" class="text-gray-500"></span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <!-- Refresh Live Data button -->
+                    <button onclick="triggerDataRefresh()" id="refresh-btn"
+                        class="glass-card px-3 py-2 rounded-lg flex items-center gap-2 text-xs hover:bg-green-500/20 transition border border-green-500/30 text-green-400">
+                        <i id="refresh-icon" class="fas fa-sync-alt"></i>
+                        <span>Refresh Data</span>
+                    </button>
+                    <div class="glass-card px-4 py-2 rounded-lg flex items-center gap-2">
+                        <i class="fas fa-wallet text-green-400"></i>
+                        <span id="header-balance" class="font-semibold">₹0</span>
+                    </div>
+                    <button onclick="navigateTo('profile', event)" class="w-10 h-10 glass-card rounded-full flex items-center justify-center hover:bg-blue-500/20 transition">
+                        <i class="fas fa-user text-blue-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="space-y-6 fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card metric-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Total Monthly Income</p>
+                                <h3 id="dash-income" class="text-2xl font-bold text-white">₹0</h3>
+                            </div>
+                            <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-arrow-up text-green-400"></i>
+                            </div>
+                        </div>
+                        <div class="text-xs text-green-400">Household Income</div>
+                    </div>
+                    
+                    <div class="glass-card metric-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Logged Daily Spend</p>
+                                <h3 id="dash-expense" class="text-2xl font-bold text-white">₹0</h3>
+                            </div>
+                            <div class="w-10 h-10 bg-red-500/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-arrow-down text-red-400"></i>
+                            </div>
+                        </div>
+                        <div class="text-xs text-red-400">Current City: <span id="dash-city">-</span></div>
+                    </div>
+                    
+                    <div class="glass-card metric-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Total EMI</p>
+                                <h3 id="dash-emi" class="text-2xl font-bold text-white">₹0</h3>
+                            </div>
+                            <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-university text-purple-400"></i>
+                            </div>
+                        </div>
+                        <div id="dash-emi-ratio" class="text-xs text-purple-400">0% of income</div>
+                    </div>
+                    
+                    <div class="glass-card metric-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Net Savings</p>
+                                <h3 id="dash-savings" class="text-2xl font-bold text-white">₹0</h3>
+                            </div>
+                            <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-piggy-bank text-blue-400"></i>
+                            </div>
+                        </div>
+                        <div id="dash-savings-pct" class="text-xs text-blue-400">0% savings rate</div>
+                    </div>
+                </div>
+                
+                <!-- AI Suggestions Card -->
+                <div class="glass-card rounded-xl p-6 bg-gradient-to-r from-blue-600/20 to-purple-600/20 border-blue-500/30">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-robot text-cyan-400"></i>
+                        AI Insights
+                    </h3>
+                    <div id="ai-suggestions" class="space-y-3">
+                        <div class="flex items-start gap-3 p-3 glass-card rounded-lg">
+                            <i class="fas fa-lightbulb text-yellow-400 mt-1"></i>
+                            <div>
+                                <p class="text-sm font-medium">Complete your profile</p>
+                                <p class="text-xs text-gray-400">Add expense data to get personalized AI suggestions</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Budget Distribution</h3>
+                        <div class="h-64 relative">
+                            <canvas id="expense-pie-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Financial Summary</h3>
+                        <div class="h-64 relative">
+                            <canvas id="income-expense-bar"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Expense Analyzer View -->
+            <div id="view-expense-analyzer" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Expense Analyzer</h2>
+                    
+                    <div class="mb-6 flex flex-wrap gap-3">
+                        <select id="analyzer-city" class="input-field px-4 py-2 rounded-lg" onchange="updateExpenseAnalysis()">
+                            <option value="current">My City (Current)</option>
+                            <option value="mumbai">Mumbai</option>
+                            <option value="delhi">Delhi</option>
+                            <option value="bangalore">Bangalore</option>
+                            <option value="chennai">Chennai</option>
+                            <option value="hyderabad">Hyderabad</option>
+                            <option value="pune">Pune</option>
+                            <option value="kolkata">Kolkata</option>
+                            <option value="ahmedabad">Ahmedabad</option>
+                            <option value="gurgaon">Gurgaon</option>
+                            <option value="noida">Noida</option>
+                            <option value="jaipur">Jaipur</option>
+                            <option value="kochi">Kochi</option>
+                        </select>
+                        <button onclick="includeEMIInAnalysis()" id="btn-include-emi" class="px-4 py-2 rounded-lg border border-gray-600 hover:bg-gray-800 text-sm">
+                            <i class="fas fa-plus mr-2"></i>Include EMI
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-4" id="expense-categories">
+                        <!-- Food Category -->
+                        <div class="glass-card rounded-lg overflow-hidden">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('food')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                                        <i class="fas fa-utensils text-green-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Food & Dining</h4>
+                                        <p class="text-xs text-gray-400">Groceries + Restaurant</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold" id="summary-food">₹0</p>
+                                        <select class="text-xs bg-transparent border-none text-gray-400 focus:outline-none" onchange="updateLifestyle('food', this.value); event.stopPropagation();">
+                                            <option value="basic">Basic</option>
+                                            <option value="medium" selected>Medium</option>
+                                            <option value="luxury">Luxury</option>
+                                        </select>
+                                    </div>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-food"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-food">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Milk (1L/day × 30 days)</span>
+                                        <span id="detail-milk">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Bread (20 loaves)</span>
+                                        <span id="detail-bread">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Rice (20kg)</span>
+                                        <span id="detail-rice">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Vegetables & Fruits</span>
+                                        <span id="detail-produce">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Restaurant/Dining</span>
+                                        <span id="detail-dining">₹0</span>
+                                    </div>
+                                    <div class="mt-3 p-2 bg-blue-500/10 rounded text-xs text-blue-300">
+                                        <i class="fas fa-info-circle mr-1"></i>
+                                        Based on family size: <span id="food-family-size">-</span> members
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Groceries Category -->
+                        <div class="glass-card rounded-lg overflow-hidden">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('grocery')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center">
+                                        <i class="fas fa-shopping-basket text-yellow-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Groceries</h4>
+                                        <p class="text-xs text-gray-400">Household items</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold" id="summary-grocery">₹0</p>
+                                        <select class="text-xs bg-transparent border-none text-gray-400 focus:outline-none" onchange="updateLifestyle('grocery', this.value); event.stopPropagation();">
+                                            <option value="basic">Basic</option>
+                                            <option value="medium" selected>Medium</option>
+                                            <option value="luxury">Premium</option>
+                                        </select>
+                                    </div>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-grocery"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-grocery">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Cooking Oil (5L)</span>
+                                        <span id="detail-oil">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Detergent & Cleaning</span>
+                                        <span id="detail-cleaning">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Personal Care</span>
+                                        <span id="detail-care">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Miscellaneous</span>
+                                        <span id="detail-misc">₹0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Housing Category -->
+                        <div class="glass-card rounded-lg overflow-hidden">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('housing')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                                        <i class="fas fa-home text-blue-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Housing</h4>
+                                        <p class="text-xs text-gray-400">Rent + Maintenance</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold" id="summary-housing">₹0</p>
+                                        <select class="text-xs bg-transparent border-none text-gray-400 focus:outline-none" onchange="updateLifestyle('housing', this.value); event.stopPropagation();">
+                                            <option value="basic">Budget</option>
+                                            <option value="medium" selected>Standard</option>
+                                            <option value="luxury">Premium</option>
+                                        </select>
+                                    </div>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-housing"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-housing">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Rent</span>
+                                        <span id="detail-rent">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Maintenance</span>
+                                        <span id="detail-maintenance">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Property Tax (monthly avg)</span>
+                                        <span id="detail-tax">₹0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Transport Category -->
+                        <div class="glass-card rounded-lg overflow-hidden">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('transport')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                                        <i class="fas fa-car text-red-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Transport</h4>
+                                        <p class="text-xs text-gray-400">Commute + Fuel</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold" id="summary-transport">₹0</p>
+                                        <select class="text-xs bg-transparent border-none text-gray-400 focus:outline-none" onchange="updateLifestyle('transport', this.value); event.stopPropagation();">
+                                            <option value="public">Public Only</option>
+                                            <option value="mixed" selected>Mixed</option>
+                                            <option value="private">Private</option>
+                                        </select>
+                                    </div>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-transport"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-transport">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Public Transport</span>
+                                        <span id="detail-public">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Fuel & Gas</span>
+                                        <span id="detail-fuel">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Vehicle Maintenance</span>
+                                        <span id="detail-vehicle-maint">₹0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Utilities Category -->
+                        <div class="glass-card rounded-lg overflow-hidden">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('utilities')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center">
+                                        <i class="fas fa-bolt text-yellow-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Utilities</h4>
+                                        <p class="text-xs text-gray-400">Power + Water + Net</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <p class="text-lg font-bold" id="summary-utilities">₹0</p>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-utilities"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-utilities">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Electricity</span>
+                                        <span id="detail-electric">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Water</span>
+                                        <span id="detail-water">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-400">Internet & Mobile</span>
+                                        <span id="detail-internet">₹0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Education -->
+                        <div class="glass-card rounded-lg overflow-hidden" id="edu-category" style="display: none;">
+                            <div class="p-4 flex justify-between items-center cursor-pointer" onclick="toggleExpand('education')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center">
+                                        <i class="fas fa-graduation-cap text-indigo-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold">Education</h4>
+                                        <p class="text-xs text-gray-400">School/College fees</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <p class="text-lg font-bold" id="summary-education">₹0</p>
+                                    <i class="fas fa-chevron-down rotate-arrow" id="arrow-education"></i>
+                                </div>
+                            </div>
+                            <div class="expandable-content px-4 pb-4" id="expand-education">
+                                <div class="border-t border-gray-700 pt-4 space-y-2 text-sm" id="education-details">
+                                    <!-- Dynamic based on kids -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- EMI Section if included -->
+                        <div id="analyzer-emi-section" class="glass-card rounded-lg p-4 border-l-4 border-purple-500 hidden">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-university text-purple-400"></i>
+                                    <div>
+                                        <h4 class="font-semibold">EMI Payments</h4>
+                                        <p class="text-xs text-gray-400">Loan repayments</p>
+                                    </div>
+                                </div>
+                                <p class="text-lg font-bold text-purple-400" id="summary-emi">₹0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Total Summary -->
+                    <div class="glass-card rounded-xl p-6 mt-6 bg-gradient-to-r from-blue-600/20 to-purple-600/20 border-blue-500/30">
+                        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Estimated Monthly Requirement</p>
+                                <h2 id="analyzer-total" class="text-4xl font-bold gradient-text">₹0</h2>
+                            </div>
+                            <div class="flex gap-6 text-sm">
+                                <div class="text-center">
+                                    <p class="text-gray-400">vs Income</p>
+                                    <p id="analyzer-ratio" class="font-semibold text-lg">0%</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-gray-400">Projected Savings</p>
+                                    <p id="analyzer-savings" class="font-semibold text-lg text-green-400">₹0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="saveAnalysis()" class="btn-primary w-full py-3 rounded-lg font-semibold mt-4">
+                        <i class="fas fa-save mr-2"></i>Save Analysis to Database
+                    </button>
+                </div>
+            </div>
+            
+            <!-- EMI Manager View -->
+            <div id="view-emi-manager" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">EMI Manager</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Loan Type</label>
+                            <select id="emi-type" class="input-field w-full px-4 py-3 rounded-lg">
+                                <option value="home">Home Loan</option>
+                                <option value="car">Car Loan</option>
+                                <option value="personal">Personal Loan</option>
+                                <option value="education">Education Loan</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Principal Amount (₹)</label>
+                            <input type="number" id="emi-principal" class="input-field w-full px-4 py-3 rounded-lg" placeholder="e.g., 5000000">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Interest Rate (% per annum)</label>
+                            <input type="number" id="emi-rate" class="input-field w-full px-4 py-3 rounded-lg" placeholder="e.g., 8.5" step="0.1">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Tenure (Years)</label>
+                            <input type="number" id="emi-tenure" class="input-field w-full px-4 py-3 rounded-lg" placeholder="e.g., 20">
+                        </div>
+                    </div>
+                    
+                    <button onclick="addEMI()" class="btn-primary w-full py-3 rounded-lg font-semibold mb-6">
+                        <i class="fas fa-plus mr-2"></i>Add EMI
+                    </button>
+                    
+                    <div class="glass-card rounded-xl p-6 mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="text-center">
+                                <p class="text-gray-400 text-sm">Total Monthly EMI</p>
+                                <h3 id="emi-total-display" class="text-3xl font-bold text-white">₹0</h3>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-gray-400 text-sm">EMI Ratio</p>
+                                <h3 id="emi-ratio-display" class="text-3xl font-bold text-purple-400">0%</h3>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-gray-400 text-sm">Stress Indicator</p>
+                                <div id="emi-stress" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-700 mt-2">
+                                    <span class="w-3 h-3 rounded-full bg-gray-500"></span>
+                                    <span>No EMI</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="emi-list" class="space-y-4"></div>
+                    
+                    <div class="glass-card rounded-xl p-6 mt-6">
+                        <h3 class="text-lg font-semibold mb-4">Debt-Free Timeline</h3>
+                        <div class="h-64 relative">
+                            <canvas id="emi-timeline-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Weekly Expense Tracker -->
+            <div id="view-weekly-expense" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Weekly Expense Tracker</h2>
+                    
+                    <div class="flex flex-wrap gap-4 mb-6">
+                        <input type="date" id="expense-date" class="input-field px-4 py-2 rounded-lg">
+                        <button onclick="setToday()" class="px-4 py-2 rounded-lg border border-gray-600 hover:bg-gray-800 text-sm">Today</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Category</label>
+                            <select id="daily-category" class="input-field w-full px-4 py-3 rounded-lg">
+                                <option value="food">Food & Dining</option>
+                                <option value="transport">Transport</option>
+                                <option value="shopping">Shopping</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="healthcare">Healthcare</option>
+                                <option value="utilities">Utilities</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Amount (₹)</label>
+                            <input type="number" id="daily-amount" class="input-field w-full px-4 py-3 rounded-lg" placeholder="Enter amount">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Or Type Custom Category</label>
+                        <input type="text" id="custom-category" class="input-field w-full px-4 py-3 rounded-lg" placeholder="e.g., Petrol, Gift, Repair">
+                    </div>
+                    
+                    <button onclick="addDailyExpense()" class="btn-primary w-full py-3 rounded-lg font-semibold mb-6">
+                        <i class="fas fa-plus mr-2"></i>Add Expense
+                    </button>
+                    
+                    <!-- Calendar View -->
+                    <div class="glass-card rounded-xl p-4">
+                        <h3 class="font-semibold mb-4">This Week</h3>
+                        <div class="grid grid-cols-7 gap-2" id="week-calendar">
+                            <!-- Generated dynamically -->
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Entries -->
+                    <div class="glass-card rounded-xl p-4 mt-6">
+                        <h3 class="font-semibold mb-4">Recent Entries</h3>
+                        <div id="recent-expenses" class="space-y-2 max-h-60 overflow-y-auto scroll-hide">
+                            <p class="text-gray-400 text-center py-4">No expenses recorded this week</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Weekly Report -->
+            <div id="view-weekly-report" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Weekly Report</h2>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-xs">Week 1</p>
+                            <h4 id="week-1-total" class="text-lg font-bold">₹0</h4>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-xs">Week 2</p>
+                            <h4 id="week-2-total" class="text-lg font-bold">₹0</h4>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-xs">Week 3</p>
+                            <h4 id="week-3-total" class="text-lg font-bold">₹0</h4>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-xs">Week 4</p>
+                            <h4 id="week-4-total" class="text-lg font-bold">₹0</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-4 mb-6">
+                        <h4 class="font-semibold mb-4">Week-over-Week Comparison</h4>
+                        <div class="h-64 relative">
+                            <canvas id="weekly-comparison-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div id="weekly-insights" class="space-y-3">
+                        <!-- AI insights -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Monthly Expense -->
+            <div id="view-monthly-expense" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Monthly Expense Tracker</h2>
+                    
+                    <div class="flex flex-wrap gap-4 mb-6">
+                        <select id="month-select" class="input-field px-4 py-2 rounded-lg">
+                            <option value="0">January</option>
+                            <option value="1">February</option>
+                            <option value="2">March</option>
+                            <option value="3">April</option>
+                            <option value="4">May</option>
+                            <option value="5">June</option>
+                            <option value="6">July</option>
+                            <option value="7">August</option>
+                            <option value="8">September</option>
+                            <option value="9">October</option>
+                            <option value="10">November</option>
+                            <option value="11">December</option>
+                        </select>
+                        <button onclick="loadMonthData()" class="px-4 py-2 rounded-lg border border-gray-600 hover:bg-gray-800">Load Data</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">Total Spent</p>
+                            <h3 id="month-total-spent" class="text-2xl font-bold text-red-400">₹0</h3>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">Budget Baseline</p>
+                            <h3 id="month-budget" class="text-2xl font-bold text-white">₹0</h3>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">Remaining</p>
+                            <h3 id="month-remaining" class="text-2xl font-bold text-green-400">₹0</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-4">
+                        <h4 class="font-semibold mb-4">Daily Expenditure</h4>
+                        <div class="h-64 relative">
+                            <canvas id="monthly-daily-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-4 mt-6">
+                        <h4 class="font-semibold mb-4">Category Breakdown</h4>
+                        <div id="monthly-categories" class="space-y-2">
+                            <!-- Dynamic -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Monthly Report -->
+            <div id="view-monthly-report" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Monthly Report</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="glass-card rounded-lg p-4">
+                            <p class="text-gray-400 text-xs">Income</p>
+                            <h4 id="report-income" class="text-xl font-bold">₹0</h4>
+                        </div>
+                        <div class="glass-card rounded-lg p-4">
+                            <p class="text-gray-400 text-xs">Expenses</p>
+                            <h4 id="report-expense" class="text-xl font-bold text-red-400">₹0</h4>
+                        </div>
+                        <div class="glass-card rounded-lg p-4">
+                            <p class="text-gray-400 text-xs">Savings</p>
+                            <h4 id="report-savings" class="text-xl font-bold text-green-400">₹0</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-6 mb-6">
+                        <h4 class="font-semibold mb-4">Savings Trend</h4>
+                        <div class="h-64 relative">
+                            <canvas id="monthly-savings-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- City Comparison -->
+            <div id="view-city-comparison" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">City Comparison</h2>
+                    
+                    <!-- Comparison Configuration -->
+                    <div class="mb-6 space-y-4">
+                        <label class="block text-sm font-semibold mb-2 text-blue-300">City Comparison Configuration</label>
+                        
+                        <div id="comparison-rows" class="space-y-4">
+                            <!-- Dynamic city rows will go here -->
+                        </div>
+
+                        <div class="flex flex-wrap gap-3 mt-4">
+                            <button onclick="addComparisonRow()" class="glass-card hover:bg-blue-500/20 text-blue-400 px-4 py-2 rounded-lg font-semibold text-sm border-blue-500/30 flex items-center gap-2 transition">
+                                <i class="fas fa-plus"></i> Add City
+                            </button>
+                            <button onclick="runComparison()" class="btn-primary px-6 py-2 rounded-lg text-white font-semibold text-sm flex items-center gap-2">
+                                <i class="fas fa-sync mr-1"></i> Compare Selected
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Comparison Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="glass-card rounded-xl p-4">
+                            <h4 class="font-semibold mb-4">Total Expense Comparison</h4>
+                            <div class="h-64 relative">
+                                <canvas id="multi-city-bar-chart"></canvas>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4">
+                            <h4 class="font-semibold mb-4">Category-wise Comparison</h4>
+                            <div class="h-64 relative">
+                                <canvas id="multi-city-radar-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Individual Category Charts -->
+                    <div class="space-y-4" id="category-charts-container">
+                        <!-- Dynamic category charts -->
+                    </div>
+                    
+                    <!-- Savings Comparison -->
+                    <div class="glass-card rounded-xl p-6 mt-6">
+                        <h4 class="font-semibold mb-4">Projected Savings by City</h4>
+                        <div class="h-64 relative">
+                            <canvas id="savings-comparison-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Forecast Lab -->
+            <div id="view-forecast-lab" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Forecast Lab</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="glass-card rounded-lg p-4">
+                            <label class="block text-sm font-medium mb-3">Salary Growth % (Annual)</label>
+                            <input type="range" id="forecast-salary-growth" min="0" max="20" value="5" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider-thumb" oninput="updateForecast()">
+                            <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                <span>0%</span>
+                                <span id="forecast-salary-val">5%</span>
+                                <span>20%</span>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-lg p-4">
+                            <label class="block text-sm font-medium mb-3">Inflation % (Annual)</label>
+                            <input type="range" id="forecast-inflation" min="0" max="15" value="6" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider-thumb" oninput="updateForecast()">
+                            <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                <span>0%</span>
+                                <span id="forecast-inflation-val">6%</span>
+                                <span>15%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div class="glass-card rounded-lg p-4 flex items-center justify-between">
+                            <div>
+                                <p class="font-medium">Add New Child</p>
+                                <p class="text-xs text-gray-400">+₹15,000/month expenses</p>
+                            </div>
+                            <label class="relative inline-flex inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="forecast-child" class="sr-only peer" onchange="updateForecast()">
+                                <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 flex items-center justify-between">
+                            <div>
+                                <p class="font-medium">Add New Loan</p>
+                                <p class="text-xs text-gray-400">+₹10,000/month EMI</p>
+                            </div>
+                            <label class="relative inline-flex inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="forecast-loan" class="sr-only peer" onchange="updateForecast()">
+                                <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-xl p-6 mb-6">
+                        <h4 class="font-semibold mb-4">5-Year Projection</h4>
+                        <div class="h-64 relative">
+                            <canvas id="forecast-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">5-Year Savings</p>
+                            <h3 id="forecast-total-savings" class="text-2xl font-bold text-green-400">₹0</h3>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">Risk Level</p>
+                            <h3 id="forecast-risk" class="text-2xl font-bold text-yellow-400">Low</h3>
+                        </div>
+                        <div class="glass-card rounded-lg p-4 text-center">
+                            <p class="text-gray-400 text-sm">Financial Independence</p>
+                            <h3 id="forecast-fi" class="text-2xl font-bold text-blue-400">15 Years</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AI Assistant -->
+            <div id="view-ai-assistant" class="hidden space-y-6 fade-in h-[calc(100vh-140px)]">
+                <div class="glass-card rounded-xl p-6 h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold gradient-text">AI Financial Assistant</h2>
+                        <span class="text-[10px] text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-1 rounded-full flex items-center gap-1">
+                            <i class="fas fa-circle text-[6px] animate-pulse"></i> Powered by Groq · Llama 3.3
+                        </span>
+                    </div>
+                    
+                    <div id="chat-container" class="flex-1 overflow-y-auto space-y-4 mb-4 pr-2 scroll-hide">
+                        <div class="chat-message flex gap-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-robot text-white"></i>
+                            </div>
+                            <div class="glass-card rounded-2xl rounded-tl-none p-4 max-w-[80%]">
+                                <p class="text-sm">Hello! I'm your AI Financial Assistant. I can help you with:</p>
+                                <ul class="text-xs text-gray-400 mt-2 space-y-1 list-disc list-inside">
+                                    <li>Analyzing your expenses and savings</li>
+                                    <li>Comparing cities for relocation</li>
+                                    <li>Suggesting ways to reduce costs</li>
+                                    <li>Checking EMI affordability</li>
+                                    <li>Investment advice based on your profile</li>
+                                </ul>
+                                <p class="text-sm mt-3">What would you like to know?</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <input type="text" id="chat-input" class="input-field flex-1 px-4 py-3 rounded-lg" placeholder="Ask me anything..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+                        <button onclick="sendChatMessage()" class="btn-primary px-6 py-3 rounded-lg">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="flex gap-2 mt-3 overflow-x-auto pb-2 scroll-hide">
+                        <button onclick="quickAsk('How can I save more?')" class="text-xs glass-card px-3 py-2 rounded-full whitespace-nowrap hover:bg-blue-500/20">Save more?</button>
+                        <button onclick="quickAsk('Compare my city with others')" class="text-xs glass-card px-3 py-2 rounded-full whitespace-nowrap hover:bg-blue-500/20">Compare cities</button>
+                        <button onclick="quickAsk('Is my EMI ratio healthy?')" class="text-xs glass-card px-3 py-2 rounded-full whitespace-nowrap hover:bg-blue-500/20">EMI Health</button>
+                        <button onclick="quickAsk('Should I move to another city?')" class="text-xs glass-card px-3 py-2 rounded-full whitespace-nowrap hover:bg-blue-500/20">Relocation advice</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile View -->
+            <div id="view-profile" class="hidden space-y-6 fade-in">
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6 gradient-text">Profile Settings</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Full Name</label>
+                            <input type="text" id="profile-name" class="input-field w-full px-4 py-3 rounded-lg" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="profile-email" class="input-field w-full px-4 py-3 rounded-lg" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Age</label>
+                            <input type="number" id="profile-age" class="input-field w-full px-4 py-3 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Gender</label>
+                            <select id="profile-gender" class="input-field w-full px-4 py-3 rounded-lg">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Current City</label>
+                            <select id="profile-city" class="input-field w-full px-4 py-3 rounded-lg">
+                                    <option value="ahmedabad">Ahmedabad</option>
+                                <option value="bangalore">Bangalore</option>
+                                <option value="bhopal">Bhopal</option>
+                                <option value="bhubaneswar">Bhubaneswar</option>
+                                <option value="chandigarh">Chandigarh</option>
+                                <option value="chennai">Chennai</option>
+                                <option value="coimbatore">Coimbatore</option>
+                                <option value="dehradun">Dehradun</option>
+                                <option value="delhi">Delhi</option>
+                                <option value="gurgaon">Gurgaon</option>
+                                <option value="guwahati">Guwahati</option>
+                                <option value="hyderabad">Hyderabad</option>
+                                <option value="indore">Indore</option>
+                                <option value="jaipur">Jaipur</option>
+                                <option value="kochi">Kochi</option>
+                                <option value="kolkata">Kolkata</option>
+                                <option value="lucknow">Lucknow</option>
+                                <option value="mumbai">Mumbai</option>
+                                <option value="navi mumbai">Navi Mumbai</option>
+                                <option value="noida">Noida</option>
+                                <option value="patna">Patna</option>
+                                <option value="pune">Pune</option>
+                                <option value="rajkot">Rajkot</option>
+                                <option value="surat">Surat</option>
+                                <option value="thane">Thane</option>
+                                <option value="thiruvananthapuram">Thiruvananthapuram</option>
+                                <option value="vadodara">Vadodara</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Family Size</label>
+                            <input type="number" id="profile-family" class="input-field w-full px-4 py-3 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Monthly Income (₹)</label>
+                            <input type="number" id="profile-income" class="input-field w-full px-4 py-3 rounded-lg" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Earning Members</label>
+                            <input type="number" id="profile-earning" class="input-field w-full px-4 py-3 rounded-lg" min="1" oninput="showProfileEarningSalaries()">
+                        </div>
+                        <div id="profile-salaries-container" class="col-span-1 md:col-span-2 space-y-3 mt-2">
+                            <!-- Dynamically generated member salaries -->
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Number of Kids</label>
+                            <input type="number" id="profile-kids" class="input-field w-full px-4 py-3 rounded-lg">
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 glass-card rounded-lg bg-blue-500/10 border-blue-500/30">
+                        <h4 class="font-semibold mb-2 flex items-center gap-2">
+                            <i class="fas fa-shield-alt text-blue-400"></i>
+                            Secure Data Protection
+                        </h4>
+                        <p class="text-sm text-gray-400">Your profile, transaction calendar, EMIs, and logs are encrypted and persisted securely.</p>
+                    </div>
+                    
+                    <button onclick="saveProfile()" class="btn-primary w-full py-3 rounded-lg font-semibold mt-6">
+                        <i class="fas fa-save mr-2"></i>Save Changes
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Global State
+        let currentUser = null;
+        let userData = {
+            profile: {},
+            income: 0,
+            city: 'mumbai',
+            expenses: {},
+            emis: [],
+            dailyExpenses: [],
+            preferences: {}
+        };
+        
+        let cityData = {};
+        let charts = {};
+        let comparisonRows = [];
+        let rowCounter = 3;
+        
+        // On Dom Load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCityData();
+            await loadFromStorage();
+            if (currentUser) {
+                showDashboard();
+            }
+        });
+
+        // Load SQL City Data
+        async function loadCityData() {
+            try {
+                const res = await fetch('/api/city-data/all');
+                if (res.ok) {
+                    cityData = await res.json();
+                    populateCityDropdowns();
+                    
+                    // Initialize comparison rows with default values
+                    comparisonRows = [
+                        { id: 1, state: "Maharashtra", city: "mumbai", salary: userData.income || 50000 },
+                        { id: 2, state: "Karnataka", city: "bangalore", salary: userData.income || 50000 }
+                    ];
+                    renderComparisonRows();
+                    runComparison();
+                }
+            } catch (err) {
+                console.error("Error loading SQLite city data:", err);
+            }
+        }
+
+        function populateCityDropdowns() {
+            const dropdownIds = ['signup-city', 'profile-city', 'analyzer-city'];
+            
+            // Group cities by state
+            const stateGroups = {};
+            Object.keys(cityData).forEach(key => {
+                const city = cityData[key];
+                const state = city.state || 'Other';
+                if (!stateGroups[state]) {
+                    stateGroups[state] = [];
+                }
+                stateGroups[state].push({ key: key, name: city.name });
+            });
+            
+            // Sort states and cities
+            const sortedStates = Object.keys(stateGroups).sort();
+            sortedStates.forEach(state => {
+                stateGroups[state].sort((a, b) => a.name.localeCompare(b.name));
+            });
+            
+            dropdownIds.forEach(id => {
+                const selectEl = document.getElementById(id);
+                if (!selectEl) return;
+                
+                // Save current value
+                const currentVal = selectEl.value;
+                
+                // Clear existing options
+                selectEl.innerHTML = '';
+                
+                if (id === 'analyzer-city') {
+                    const opt = document.createElement('option');
+                    opt.value = 'current';
+                    opt.textContent = 'My City (Current)';
+                    selectEl.appendChild(opt);
+                }
+                
+                sortedStates.forEach(state => {
+                    const group = document.createElement('optgroup');
+                    group.label = state;
+                    
+                    stateGroups[state].forEach(city => {
+                        const opt = document.createElement('option');
+                        opt.value = city.key;
+                        opt.textContent = city.name;
+                        group.appendChild(opt);
+                    });
+                    
+                    selectEl.appendChild(group);
+                });
+                
+                // Restore value if it exists, otherwise set a sensible default
+                if (currentVal && Object.keys(cityData).includes(currentVal)) {
+                    selectEl.value = currentVal;
+                } else if (id !== 'analyzer-city') {
+                    if (cityData['mumbai']) {
+                        selectEl.value = 'mumbai';
+                    }
+                }
+            });
+        }
+
+        function renderComparisonRows() {
+            const container = document.getElementById('comparison-rows');
+            if (!container) return;
+            
+            const states = [...new Set(Object.values(cityData).map(c => c.state))].sort();
+            
+            container.innerHTML = comparisonRows.map((row, idx) => {
+                const stateSelectId = `comp-state-${row.id}`;
+                const citySelectId = `comp-city-${row.id}`;
+                const salaryInputId = `comp-salary-${row.id}`;
+                
+                // Get cities for current selected state in the row
+                const cities = Object.keys(cityData)
+                    .filter(c => cityData[c].state === row.state)
+                    .sort((a, b) => cityData[a].name.localeCompare(cityData[b].name));
+                
+                // Generate state options
+                const stateOptions = states.map(s => 
+                    `<option value="${s}" ${s === row.state ? 'selected' : ''}>${s}</option>`
+                ).join('');
+                
+                // Generate city options
+                const cityOptions = cities.map(c => 
+                    `<option value="${c}" ${c === row.city ? 'selected' : ''}>${cityData[c].name}</option>`
+                ).join('');
+                
+                return `
+                    <div class="glass-card p-4 rounded-lg flex flex-wrap items-end gap-4 relative">
+                        <div class="flex-1 min-w-[150px]">
+                            <label class="block text-xs text-gray-400 mb-1">State</label>
+                            <select id="${stateSelectId}" class="input-field w-full px-3 py-2 rounded-lg text-sm" 
+                                    onchange="onComparisonRowStateChange(${row.id}, this.value)">
+                                ${stateOptions}
+                            </select>
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label class="block text-xs text-gray-400 mb-1">City</label>
+                            <select id="${citySelectId}" class="input-field w-full px-3 py-2 rounded-lg text-sm" 
+                                    onchange="onComparisonRowCityChange(${row.id}, this.value)">
+                                ${cityOptions}
+                            </select>
+                        </div>
+                        <div class="w-36 min-w-[120px]">
+                            <label class="block text-xs text-gray-400 mb-1">Monthly Salary (₹)</label>
+                            <input type="number" id="${salaryInputId}" class="city-salary-input input-field w-full px-3 py-2 rounded-lg text-sm" 
+                                   value="${row.salary}" oninput="onComparisonRowSalaryChange(${row.id}, this.value)">
+                        </div>
+                        ${comparisonRows.length > 2 ? `
+                            <button onclick="removeComparisonRow(${row.id})" class="text-red-400 hover:text-red-300 p-2 rounded-lg glass-card border-red-500/20">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addComparisonRow() {
+            const states = [...new Set(Object.values(cityData).map(c => c.state))].sort();
+            const defaultState = states[0] || "Maharashtra";
+            const cities = Object.keys(cityData).filter(c => cityData[c].state === defaultState).sort();
+            const defaultCity = cities[0] || "mumbai";
+            
+            comparisonRows.push({
+                id: rowCounter++,
+                state: defaultState,
+                city: defaultCity,
+                salary: userData.income || 50000
+            });
+            renderComparisonRows();
+        }
+
+        function removeComparisonRow(id) {
+            if (comparisonRows.length <= 2) {
+                alert('You must compare at least 2 cities!');
+                return;
+            }
+            comparisonRows = comparisonRows.filter(row => row.id !== id);
+            renderComparisonRows();
+            runComparison();
+        }
+
+        function onComparisonRowStateChange(id, newState) {
+            const row = comparisonRows.find(r => r.id === id);
+            if (!row) return;
+            
+            row.state = newState;
+            
+            // Set first city of that new state as the default
+            const cities = Object.keys(cityData)
+                .filter(c => cityData[c].state === newState)
+                .sort((a, b) => cityData[a].name.localeCompare(cityData[b].name));
+            
+            row.city = cities[0] || '';
+            
+            renderComparisonRows();
+        }
+        
+        function onComparisonRowCityChange(id, newCity) {
+            const row = comparisonRows.find(r => r.id === id);
+            if (row) {
+                row.city = newCity;
+            }
+        }
+        
+        // Use custom handler for input change to capture user values
+        function onComparisonRowSalaryChange(id, newSalary) {
+            const row = comparisonRows.find(r => r.id === id);
+            if (row) {
+                row.salary = parseInt(newSalary) || 0;
+            }
+        }
+        
+        // SQL-backed Auth Operations
+        function saveToStorage() {
+            if (currentUser) {
+                localStorage.setItem('lifecostiq_current_email', currentUser.email);
+            } else {
+                localStorage.removeItem('lifecostiq_current_email');
+            }
+        }
+        
+        async function loadFromStorage() {
+            const email = localStorage.getItem('lifecostiq_current_email');
+            // Basic email sanity check before hitting API
+            if (email && email.includes('@') && email.length >= 5) {
+                try {
+                    const res = await fetch(`/api/user/by-email/${encodeURIComponent(email)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        currentUser = data.user;
+                        userData = data.userData;
+                    } else {
+                        localStorage.removeItem('lifecostiq_current_email');
+                    }
+                } catch (err) {
+                    console.error("Error restoring session:", err);
+                    localStorage.removeItem('lifecostiq_current_email');
+                }
+            } else if (email) {
+                localStorage.removeItem('lifecostiq_current_email');
+            }
+        }
+        
+        function toggleAuth(type) {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('signup-form').classList.add('hidden');
+            document.getElementById(type + '-form').classList.remove('hidden');
+        }
+        
+        function validatePassword() {
+            const pwd = document.getElementById('signup-password').value;
+            const hasDigit = /\d/.test(pwd);
+            const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(pwd);
+            const isLongEnough = pwd.length >= 8;
+            
+            const bars = document.querySelectorAll('#password-strength div');
+            bars.forEach(b => b.className = 'h-1 flex-1 bg-gray-700 rounded');
+            
+            if (isLongEnough) bars[0].className = 'h-1 flex-1 bg-red-500 rounded';
+            if (isLongEnough && hasDigit) bars[1].className = 'h-1 flex-1 bg-yellow-500 rounded';
+            if (isLongEnough && hasDigit && hasSpecial) bars[2].className = 'h-1 flex-1 bg-green-500 rounded';
+            
+            const errorEl = document.getElementById('password-error');
+            if (pwd.length > 0 && (!isLongEnough || !hasDigit || !hasSpecial)) {
+                errorEl.classList.remove('hidden');
+                return false;
+            } else {
+                errorEl.classList.add('hidden');
+                return true;
+            }
+        }
+        
+        function showFieldError(id, msg) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('ring-2', 'ring-red-500');
+                el.setAttribute('title', msg);
+                el.focus();
+                setTimeout(() => { el.classList.remove('ring-2', 'ring-red-500'); el.removeAttribute('title'); }, 2500);
+            }
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                const name = document.getElementById('signup-name').value.trim();
+                const age = document.getElementById('signup-age').value.trim();
+                const email = document.getElementById('signup-email').value.trim();
+                const password = document.getElementById('signup-password').value;
+
+                if (!name) { showFieldError('signup-name', 'Full name is required'); alert('Full name is required'); return; }
+                if (!age || parseInt(age) < 1 || parseInt(age) > 120) { showFieldError('signup-age', 'Valid age is required (1–120)'); alert('Please enter a valid age (1–120)'); return; }
+                if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('signup-email', 'Valid email is required'); alert('Please enter a valid email address'); return; }
+                if (!validatePassword()) return;
+            }
+            if (step === 3) {
+                const city = document.getElementById('signup-city').value;
+                const familySize = document.getElementById('signup-family-size').value.trim();
+                const earningMembers = document.getElementById('signup-earning-members').value.trim();
+                const kidsVal = document.getElementById('signup-kids').value;
+
+                if (!city) { showFieldError('signup-city', 'Please select a city'); alert('Please select your current city'); return; }
+                if (!familySize || parseInt(familySize) < 1) { showFieldError('signup-family-size', 'Family size is required'); alert('Family size is required (minimum 1)'); return; }
+                if (!earningMembers || parseInt(earningMembers) < 1) { showFieldError('signup-earning-members', 'Earning members is required'); alert('Number of earning members is required (minimum 1)'); return; }
+                if (kidsVal === '' || kidsVal === null) { showFieldError('signup-kids', 'Enter number of kids (0 if none)'); alert('Please enter number of kids (enter 0 if none)'); return; }
+
+                // Check count mismatch — only regenerate inputs if they haven't been rendered yet
+                const existingSalaryInputs = document.querySelectorAll('.earning-salary');
+                if (existingSalaryInputs.length !== parseInt(earningMembers)) {
+                    updateEarningMembers();
+                }
+
+                // validateEarningMembers only checks count vs family — no longer wipes inputs
+                if (!validateEarningMembers()) return;
+
+                // Validate salary inputs are filled
+                const salaryInputs = document.querySelectorAll('.earning-salary');
+                if (salaryInputs.length === 0) { alert('Please enter earning members count first, then fill in salaries'); return; }
+                let allFilled = true;
+                salaryInputs.forEach((inp) => {
+                    if (!inp.value.trim() || parseFloat(inp.value) <= 0) {
+                        inp.classList.add('ring-2', 'ring-red-500');
+                        setTimeout(() => inp.classList.remove('ring-2', 'ring-red-500'), 2500);
+                        allFilled = false;
+                    }
+                });
+                if (!allFilled) { alert('Please enter a valid monthly salary for every earning member'); return; }
+            }
+
+            document.querySelectorAll('[id^="signup-step-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`signup-step-${step}`).classList.remove('hidden');
+            document.getElementById('signup-step').textContent = step;
+        }
+        
+        function prevStep(step) {
+            nextStep(step);
+        }
+        
+        function updateEarningMembers() {
+            const familySize = parseInt(document.getElementById('signup-family-size').value) || 1;
+            const container = document.getElementById('salary-inputs');
+            container.innerHTML = '';
+            
+            const earningMembers = Math.min(parseInt(document.getElementById('signup-earning-members').value) || 1, familySize);
+            
+            for (let i = 1; i <= earningMembers; i++) {
+                container.innerHTML += `
+                    <div>
+                        <label class="text-xs text-gray-400">Member ${i} Monthly Salary (₹)</label>
+                        <input type="number" class="earning-salary input-field w-full px-3 py-2 rounded-lg text-sm" placeholder="Salary" data-member="${i}">
+                    </div>
+                `;
+            }
+        }
+        
+        function validateEarningMembers() {
+            const family = parseInt(document.getElementById('signup-family-size').value) || 1;
+            const earning = parseInt(document.getElementById('signup-earning-members').value) || 1;
+            const errorEl = document.getElementById('earning-error');
+            
+            if (earning > family) {
+                errorEl.classList.remove('hidden');
+                document.getElementById('signup-earning-members').classList.add('error-shake');
+                setTimeout(() => document.getElementById('signup-earning-members').classList.remove('error-shake'), 500);
+                return false;
+            }
+            errorEl.classList.add('hidden');
+            // NOTE: Do NOT call updateEarningMembers() here — it would wipe user-entered salary values
+            return true;
+        }
+        
+        function showKidsEducation() {
+            const kids = parseInt(document.getElementById('signup-kids').value) || 0;
+            const container = document.getElementById('kids-education');
+            
+            if (kids > 0) {
+                container.classList.remove('hidden');
+                container.innerHTML = '';
+                for (let i = 1; i <= kids; i++) {
+                    container.innerHTML += `
+                        <div class="grid grid-cols-2 gap-2">
+                            <span class="text-sm text-gray-400">Kid ${i}</span>
+                            <select class="kid-edu input-field w-full px-2 py-1 rounded text-sm" data-kid="${i}">
+                                <option value="school">School</option>
+                                <option value="college">College</option>
+                            </select>
+                        </div>
+                    `;
+                }
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+        
+        async function handleSignup() {
+            const name = document.getElementById('signup-name').value.trim();
+            const email = document.getElementById('signup-email').value.trim();
+            const age = parseInt(document.getElementById('signup-age').value);
+            const gender = document.getElementById('signup-gender').value;
+            const password = document.getElementById('signup-password').value;
+            const city = document.getElementById('signup-city').value;
+            const familySize = parseInt(document.getElementById('signup-family-size').value);
+            const earningMembers = parseInt(document.getElementById('signup-earning-members').value);
+            const kidsRaw = document.getElementById('signup-kids').value;
+            const kids = parseInt(kidsRaw) || 0;
+
+            // Final mandatory field guard
+            if (!name) { alert('Full name is required'); return; }
+            if (!age || age < 1 || age > 120) { alert('Please enter a valid age'); return; }
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Please enter a valid email address'); return; }
+            if (!password || password.length < 8) { alert('Password must be at least 8 characters'); return; }
+            if (!city) { alert('Please select your current city'); return; }
+            if (!familySize || familySize < 1) { alert('Family size is required'); return; }
+            if (!earningMembers || earningMembers < 1) { alert('Number of earning members is required'); return; }
+            if (kidsRaw === '' || kidsRaw === null || kidsRaw === undefined) { alert('Please enter number of kids (0 if none)'); return; }
+
+            const earningSalaries = Array.from(document.querySelectorAll('.earning-salary')).map(input => parseFloat(input.value) || 0);
+            if (earningSalaries.some(s => s <= 0)) { alert('Please enter a valid monthly salary for every earning member'); return; }
+            const totalIncome = earningSalaries.reduce((a, b) => a + b, 0);
+            if (totalIncome <= 0) { alert('Total income must be greater than zero'); return; }
+            const kidsEdu = Array.from(document.querySelectorAll('.kid-edu')).map(select => select.value);
+
+            const payload = {
+                name, email, password, age, gender, city, familySize, earningMembers, kids,
+                kidsEducation: kidsEdu, income: totalIncome, earningSalaries: earningSalaries,
+                preferences: {
+                    food: document.getElementById('pref-food').value,
+                    transport: document.getElementById('pref-transport').value,
+                    housing: document.getElementById('pref-housing').value
+                }
+            };
+            
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(err.detail || "Registration failed");
+                    return;
+                }
+                
+                const data = await res.json();
+                currentUser = { id: data.id, name, email, age, gender };
+                userData = {
+                    profile: { city, familySize, earningMembers, kids, kidsEducation: kidsEdu, earningSalaries: earningSalaries },
+                    income: totalIncome,
+                    city,
+                    preferences: payload.preferences,
+                    dailyExpenses: [],
+                    emis: []
+                };
+                saveToStorage();
+                showDashboard();
+            } catch (err) {
+                alert("Connection failed during registration");
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(err.detail || "Invalid email or password");
+                    return;
+                }
+                
+                const data = await res.json();
+                currentUser = data.user;
+                userData = data.userData;
+                saveToStorage();
+                showDashboard();
+            } catch (err) {
+                alert("Connection failed during login");
+            }
+        }
+        
+        function showDashboard() {
+            document.getElementById('auth-container').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            
+            document.getElementById('welcome-message').textContent = `Hi ${currentUser.name} 👋`;
+            document.getElementById('profile-name').value = currentUser.name;
+            document.getElementById('profile-email').value = currentUser.email;
+            document.getElementById('profile-age').value = currentUser.age;
+            document.getElementById('profile-gender').value = currentUser.gender;
+            document.getElementById('profile-city').value = userData.city;
+            document.getElementById('profile-family').value = userData.profile.familySize || 2;
+            document.getElementById('profile-income').value = userData.income || 0;
+            document.getElementById('profile-earning').value = userData.profile.earningMembers || 1;
+            document.getElementById('profile-kids').value = userData.profile.kids || 0;
+            showProfileEarningSalaries(userData.profile.earningSalaries);
+            
+            updateDashboard();
+        }
+        
+        function logout() {
+            localStorage.removeItem('lifecostiq_current_email');
+            location.reload();
+        }
+        
+        // Navigation
+        function navigateTo(view, event) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            if (event) {
+                event.target.closest('.sidebar-item')?.classList.add('active');
+            }
+            
+            if (view === 'dashboard') updateDashboard();
+            else if (view === 'expense-analyzer') initExpenseAnalyzer();
+            else if (view === 'emi-manager') updateEMIDisplay();
+            else if (view === 'weekly-expense') initWeeklyExpense();
+            else if (view === 'weekly-report') generateWeeklyReport();
+            else if (view === 'monthly-expense') initMonthlyExpense();
+            else if (view === 'monthly-report') generateMonthlyReport();
+            else if (view === 'city-comparison') initCityComparison();
+            else if (view === 'forecast-lab') updateForecast();
+        }
+        
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+        
+        // Dashboard calculations
+        function updateDashboard() {
+            const totalEMI = userData.emis.reduce((sum, emi) => sum + emi.monthlyEMI, 0);
+            const loggedExpenses = userData.dailyExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const estimatedBaseline = calculateTotalExpense();
+            
+            // Savings is baseline savings, header shows current cash reserves surplus
+            const savings = userData.income - estimatedBaseline - totalEMI;
+            
+            document.getElementById('dash-income').textContent = formatCurrency(userData.income);
+            document.getElementById('dash-expense').textContent = formatCurrency(loggedExpenses);
+            document.getElementById('dash-emi').textContent = formatCurrency(totalEMI);
+            document.getElementById('dash-savings').textContent = formatCurrency(savings);
+            
+            if (cityData[userData.city]) {
+                document.getElementById('dash-city').textContent = cityData[userData.city].name;
+            } else {
+                document.getElementById('dash-city').textContent = userData.city;
+            }
+            
+            const emiRatio = (totalEMI / userData.income * 100).toFixed(1);
+            document.getElementById('dash-emi-ratio').textContent = `${emiRatio}% of income`;
+            
+            const savingsPct = (savings / userData.income * 100).toFixed(1);
+            document.getElementById('dash-savings-pct').textContent = `${savingsPct}% savings rate`;
+            document.getElementById('header-balance').textContent = formatCurrency(savings);
+            
+            generateAISuggestions(estimatedBaseline, totalEMI, savings);
+            renderDashboardCharts(estimatedBaseline, totalEMI, savings);
+        }
+        
+        function generateAISuggestions(expense, emi, savings) {
+            const container = document.getElementById('ai-suggestions');
+            const suggestions = [];
+            
+            const emiRatio = emi / userData.income;
+            if (emiRatio > 0.4) {
+                suggestions.push({
+                    icon: 'fa-exclamation-triangle',
+                    color: 'text-red-400',
+                    title: 'High EMI Burden',
+                    text: 'Your loan EMI obligations consume over 40% of income. Focus on prepayment.'
+                });
+            }
+            
+            if (savings / userData.income < 0.2) {
+                suggestions.push({
+                    icon: 'fa-piggy-bank',
+                    color: 'text-yellow-400',
+                    title: 'Savings Alert',
+                    text: 'Current savings rate is under the 20% baseline. Adjust dining and discretionary costs.'
+                });
+            }
+            
+            if (userData.preferences.transport === 'private') {
+                const potentialSave = userData.income * 0.05;
+                suggestions.push({
+                    icon: 'fa-bus',
+                    color: 'text-green-400',
+                    title: 'Commuting Savings',
+                    text: `Transitioning to mixed transit could save approximately ${formatCurrency(potentialSave)}/month.`
+                });
+            }
+            
+            if (suggestions.length === 0) {
+                suggestions.push({
+                    icon: 'fa-check-circle',
+                    color: 'text-green-400',
+                    title: 'Excellent Health',
+                    text: 'Your household savings and debt matrices are in robust alignment.'
+                });
+            }
+            
+            container.innerHTML = suggestions.map(s => `
+                <div class="flex items-start gap-3 p-3 glass-card rounded-lg">
+                    <i class="fas ${s.icon} ${s.color} mt-1"></i>
+                    <div>
+                        <p class="text-sm font-medium">${s.title}</p>
+                        <p class="text-xs text-gray-400">${s.text}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function calculateTotalExpense() {
+            const city = cityData[userData.city];
+            if (!city) return 20000;
+            const family = userData.profile.familySize || 2;
+            const mult = family * 0.5 + 0.5;
+            return (city.food + city.grocery + city.rent + city.transport + city.utilities) * mult;
+        }
+        
+        function renderDashboardCharts(expense, emi, savings) {
+            const ctx1 = document.getElementById('expense-pie-chart').getContext('2d');
+            if (charts.pie) charts.pie.destroy();
+            
+            charts.pie = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Food', 'Housing', 'Transport', 'Utilities', 'Others'],
+                    datasets: [{
+                        data: [expense * 0.25, expense * 0.40, expense * 0.15, expense * 0.10, expense * 0.10],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(244, 63, 94, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(139, 92, 246, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: 'white', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+            
+            const ctx2 = document.getElementById('income-expense-bar').getContext('2d');
+            if (charts.bar) charts.bar.destroy();
+            
+            charts.bar = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Income', 'Expenses', 'EMI', 'Savings'],
+                    datasets: [{
+                        data: [userData.income, expense, emi, Math.max(0, savings)],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(139, 92, 246, 0.8)',
+                            'rgba(245, 158, 11, 0.8)'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: 'rgba(255,255,255,0.7)', font: { size: 10 } },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        x: {
+                            ticks: { color: 'rgba(255,255,255,0.7)', font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Expense Analyzer
+        function initExpenseAnalyzer() {
+            document.getElementById('food-family-size').textContent = userData.profile.familySize || 2;
+            updateExpenseAnalysis();
+        }
+        
+        function toggleExpand(category) {
+            const content = document.getElementById(`expand-${category}`);
+            const arrow = document.getElementById(`arrow-${category}`);
+            content.classList.toggle('expanded');
+            arrow.classList.toggle('rotated');
+        }
+        
+        async function updateLifestyle(category, value) {
+            try {
+                const res = await fetch('/api/user/preferences/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUser.id,
+                        category,
+                        value
+                    })
+                });
+                if (res.ok) {
+                    userData.preferences[category] = value;
+                    updateExpenseAnalysis();
+                }
+            } catch (err) {
+                console.error("Failed to update preferences:", err);
+            }
+        }
+        
+        let includeEMI = false;
+        function includeEMIInAnalysis() {
+            includeEMI = !includeEMI;
+            const btn = document.getElementById('btn-include-emi');
+            const section = document.getElementById('analyzer-emi-section');
+            
+            if (includeEMI) {
+                btn.classList.add('bg-blue-600');
+                section.classList.remove('hidden');
+            } else {
+                btn.classList.remove('bg-blue-600');
+                section.classList.add('hidden');
+            }
+            updateExpenseAnalysis();
+        }
+        
+        function updateExpenseAnalysis() {
+            const cityKey = document.getElementById('analyzer-city').value === 'current' ? userData.city : document.getElementById('analyzer-city').value;
+            const city = cityData[cityKey] || cityData['mumbai'];
+            const family = userData.profile.familySize || 2;
+            const prefs = userData.preferences;
+            
+            const foodMult = prefs.food === 'basic' ? 0.7 : prefs.food === 'luxury' ? 1.5 : 1;
+            const housingMult = prefs.housing === 'basic' ? 0.8 : prefs.housing === 'luxury' ? 1.4 : 1;
+            const transportMult = prefs.transport === 'public' ? 0.6 : prefs.transport === 'private' ? 1.3 : 1;
+            
+            const foodCost = city.food * family * foodMult;
+            const groceryCost = city.grocery * family;
+            const housingCost = city.rent * housingMult + (city.rent * 0.05);
+            const transportCost = city.transport * family * transportMult;
+            const utilitiesCost = city.utilities * (1 + (family - 2) * 0.2);
+            
+            let educationCost = 0;
+            if (userData.profile.kids > 0) {
+                educationCost = city.education * userData.profile.kids * (userData.profile.kidsEducation?.includes('college') ? 1.5 : 1);
+                document.getElementById('edu-category').style.display = 'block';
+            } else {
+                document.getElementById('edu-category').style.display = 'none';
+            }
+            
+            document.getElementById('summary-food').textContent = formatCurrency(foodCost);
+            document.getElementById('summary-grocery').textContent = formatCurrency(groceryCost);
+            document.getElementById('summary-housing').textContent = formatCurrency(housingCost);
+            document.getElementById('summary-transport').textContent = formatCurrency(transportCost);
+            document.getElementById('summary-utilities').textContent = formatCurrency(utilitiesCost);
+            document.getElementById('summary-education').textContent = formatCurrency(educationCost);
+            
+            document.getElementById('detail-milk').textContent = `₹${(65 * 30 * family).toLocaleString()} (₹65/L)`;
+            document.getElementById('detail-bread').textContent = `₹${(40 * 20 * family).toLocaleString()} (₹40/loaf)`;
+            document.getElementById('detail-rice').textContent = `₹${(120 * 20 * family).toLocaleString()} (₹120/kg)`;
+            document.getElementById('detail-produce').textContent = formatCurrency(foodCost * 0.3);
+            document.getElementById('detail-dining').textContent = formatCurrency(foodCost * 0.4);
+            
+            document.getElementById('detail-oil').textContent = formatCurrency(groceryCost * 0.3);
+            document.getElementById('detail-cleaning').textContent = formatCurrency(groceryCost * 0.3);
+            document.getElementById('detail-care').textContent = formatCurrency(groceryCost * 0.2);
+            document.getElementById('detail-misc').textContent = formatCurrency(groceryCost * 0.2);
+            
+            document.getElementById('detail-rent').textContent = formatCurrency(city.rent * housingMult);
+            document.getElementById('detail-maintenance').textContent = formatCurrency(city.rent * 0.05);
+            document.getElementById('detail-tax').textContent = formatCurrency(city.rent * 0.02);
+            
+            document.getElementById('detail-public').textContent = formatCurrency(prefs.transport === 'public' ? transportCost : transportCost * 0.3);
+            document.getElementById('detail-fuel').textContent = formatCurrency(prefs.transport === 'private' ? transportCost * 0.6 : transportCost * 0.4);
+            document.getElementById('detail-vehicle-maint').textContent = formatCurrency(transportCost * 0.1);
+            
+            document.getElementById('detail-electric').textContent = formatCurrency(utilitiesCost * 0.6);
+            document.getElementById('detail-water').textContent = formatCurrency(utilitiesCost * 0.15);
+            document.getElementById('detail-internet').textContent = formatCurrency(utilitiesCost * 0.25);
+            
+            let emiTotal = 0;
+            if (includeEMI) {
+                emiTotal = userData.emis.reduce((sum, emi) => sum + emi.monthlyEMI, 0);
+                document.getElementById('summary-emi').textContent = formatCurrency(emiTotal);
+            }
+            
+            if (userData.profile.kids > 0) {
+                const eduContainer = document.getElementById('education-details');
+                eduContainer.innerHTML = '';
+                for (let i = 0; i < userData.profile.kids; i++) {
+                    const isCollege = userData.profile.kidsEducation?.[i] === 'college';
+                    const cost = city.education * (isCollege ? 1.5 : 1);
+                    eduContainer.innerHTML += `
+                        <div class="flex justify-between py-1 border-b border-gray-800/40">
+                            <span class="text-gray-400">Child ${i + 1} (${isCollege ? 'College' : 'School'})</span>
+                            <span>₹${cost.toLocaleString()}</span>
+                        </div>
+                    `;
+                }
+            }
+            
+            const total = foodCost + groceryCost + housingCost + transportCost + utilitiesCost + educationCost + emiTotal;
+            document.getElementById('analyzer-total').textContent = formatCurrency(total);
+            
+            const ratio = (total / userData.income * 100).toFixed(1);
+            document.getElementById('analyzer-ratio').textContent = ratio + '%';
+            
+            const projSavings = userData.income - total;
+            document.getElementById('analyzer-savings').textContent = formatCurrency(projSavings);
+        }
+        
+        function saveAnalysis() {
+            // Savings is automatically updated on dashboard, notify user
+            alert('Analysis preferences saved successfully!');
+            updateDashboard();
+        }
+        
+        // EMI Operations
+        async function addEMI() {
+            const principal = parseFloat(document.getElementById('emi-principal').value);
+            const rate = parseFloat(document.getElementById('emi-rate').value);
+            const tenure = parseInt(document.getElementById('emi-tenure').value);
+            const type = document.getElementById('emi-type').value;
+            
+            if (!principal || !rate || !tenure) {
+                alert("Please fill all loan fields.");
+                return;
+            }
+            
+            const monthlyRate = rate / 12 / 100;
+            const months = tenure * 12;
+            const emi = principal * monthlyRate * Math.pow(1 + monthlyRate, months) / (Math.pow(1 + monthlyRate, months) - 1);
+            const monthlyEMI = Math.round(emi);
+            
+            const payload = {
+                user_id: currentUser.id,
+                type, principal, rate, tenure, monthlyEMI
+            };
+            
+            try {
+                const res = await fetch('/api/emis', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    userData.emis.push({
+                        id: data.id,
+                        type, principal, rate, tenure, monthlyEMI
+                    });
+                    updateEMIDisplay();
+                    
+                    document.getElementById('emi-principal').value = '';
+                    document.getElementById('emi-rate').value = '';
+                    document.getElementById('emi-tenure').value = '';
+                }
+            } catch (err) {
+                console.error("Error adding EMI:", err);
+            }
+        }
+        
+        async function removeEMI(id) {
+            try {
+                const res = await fetch(`/api/emis/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    userData.emis = userData.emis.filter(e => e.id !== id);
+                    updateEMIDisplay();
+                }
+            } catch (err) {
+                console.error("Error removing EMI:", err);
+            }
+        }
+        
+        function updateEMIDisplay() {
+            const list = document.getElementById('emi-list');
+            list.innerHTML = '';
+            
+            let totalEMI = 0;
+            userData.emis.forEach(emi => {
+                totalEMI += emi.monthlyEMI;
+                list.innerHTML += `
+                    <div class="glass-card rounded-lg p-4 flex justify-between items-center">
+                        <div>
+                            <h4 class="font-semibold capitalize">${emi.type} Loan</h4>
+                            <p class="text-xs text-gray-400">₹${emi.principal.toLocaleString()} @ ${emi.rate}%</p>
+                            <p class="text-sm text-purple-400 mt-1">EMI: ₹${emi.monthlyEMI.toLocaleString()}</p>
+                        </div>
+                        <button onclick="removeEMI(${emi.id})" class="text-red-400 hover:text-red-300">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            if (userData.emis.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-400 py-8">No active loans inside database</div>';
+            }
+            
+            document.getElementById('emi-total-display').textContent = formatCurrency(totalEMI);
+            const ratio = (totalEMI / userData.income * 100).toFixed(1);
+            document.getElementById('emi-ratio-display').textContent = ratio + '%';
+            
+            const stressEl = document.getElementById('emi-stress');
+            if (ratio < 20) {
+                stressEl.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/20 text-green-400 mt-2';
+                stressEl.innerHTML = '<span class="w-3 h-3 rounded-full bg-green-400"></span><span>Low Stress</span>';
+            } else if (ratio < 40) {
+                stressEl.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-yellow-500/20 text-yellow-400 mt-2';
+                stressEl.innerHTML = '<span class="w-3 h-3 rounded-full bg-yellow-400"></span><span>Moderate</span>';
+            } else {
+                stressEl.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/20 text-red-400 mt-2';
+                stressEl.innerHTML = '<span class="w-3 h-3 rounded-full bg-red-400"></span><span>High Stress!</span>';
+            }
+            
+            // Draw Line Chart
+            const ctx = document.getElementById('emi-timeline-chart').getContext('2d');
+            if (charts.emiTimeline) charts.emiTimeline.destroy();
+            
+            const labels = [];
+            const data = [];
+            let balance = userData.emis.reduce((sum, e) => sum + e.principal, 0);
+            
+            for (let i = 0; i <= 5; i++) {
+                labels.push(`Year ${i}`);
+                data.push(Math.max(0, balance));
+                balance -= totalEMI * 12;
+            }
+            
+            charts.emiTimeline = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+        
+        // Expense logging operations
+        function initWeeklyExpense() {
+            setToday();
+            renderWeekCalendar();
+            loadRecentExpenses();
+        }
+        
+        function setToday() {
+            document.getElementById('expense-date').valueAsDate = new Date();
+        }
+        
+        function renderWeekCalendar() {
+            const container = document.getElementById('week-calendar');
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const today = new Date();
+            const startOfWeek = new Date(today.setDate(today.getDate() - today.getDay()));
+            
+            container.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(startOfWeek);
+                date.setDate(startOfWeek.getDate() + i);
+                const dateStr = date.toISOString().split('T')[0];
+                const isToday = dateStr === new Date().toISOString().split('T')[0];
+                
+                const dayExpenses = userData.dailyExpenses.filter(e => e.date === dateStr);
+                const total = dayExpenses.reduce((sum, e) => sum + e.amount, 0);
+                
+                container.innerHTML += `
+                    <div class="day-cell glass-card rounded-lg p-2 ${isToday ? 'border-blue-500' : ''}">
+                        <div class="text-xs text-gray-400 text-center">${days[i]}</div>
+                        <div class="text-sm font-bold text-center ${isToday ? 'text-blue-400' : ''}">${date.getDate()}</div>
+                        <div class="mt-2 text-center max-h-12 overflow-hidden scroll-hide">
+                            ${dayExpenses.slice(0, 2).map(e => `
+                                <div class="expense-tag bg-blue-500/20 text-blue-300 truncate">${e.category}: ₹${e.amount}</div>
+                            `).join('')}
+                            ${dayExpenses.length > 2 ? `<div class="text-[0.6rem] text-gray-400">+${dayExpenses.length - 2} more</div>` : ''}
+                        </div>
+                        ${total > 0 ? `<div class="text-xs font-bold text-center mt-1 text-green-400">₹${total}</div>` : ''}
+                    </div>
+                `;
+            }
+        }
+        
+        async function addDailyExpense() {
+            const date = document.getElementById('expense-date').value;
+            const category = document.getElementById('daily-category').value;
+            const custom = document.getElementById('custom-category').value;
+            const amount = parseInt(document.getElementById('daily-amount').value);
+            
+            if (!date || !amount) {
+                alert('Please enter date and amount');
+                return;
+            }
+            
+            const finalCategory = custom || category;
+            const payload = {
+                user_id: currentUser.id,
+                date,
+                category: finalCategory,
+                amount
+            };
+            
+            try {
+                const res = await fetch('/api/expenses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    userData.dailyExpenses.push({
+                        id: data.id,
+                        date,
+                        category: finalCategory,
+                        amount
+                    });
+                    
+                    document.getElementById('daily-amount').value = '';
+                    document.getElementById('custom-category').value = '';
+                    
+                    renderWeekCalendar();
+                    loadRecentExpenses();
+                }
+            } catch (err) {
+                console.error("Error adding expense:", err);
+            }
+        }
+        
+        async function removeDailyExpense(id) {
+            try {
+                const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    userData.dailyExpenses = userData.dailyExpenses.filter(e => e.id !== id);
+                    renderWeekCalendar();
+                    loadRecentExpenses();
+                }
+            } catch (err) {
+                console.error("Error deleting expense:", err);
+            }
+        }
+        
+        function loadRecentExpenses() {
+            const container = document.getElementById('recent-expenses');
+            const recent = userData.dailyExpenses.slice(-10).reverse();
+            
+            if (recent.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-4">No expenses recorded this week</p>';
+                return;
+            }
+            
+            container.innerHTML = recent.map(e => `
+                <div class="flex justify-between items-center p-2 glass-card rounded-lg">
+                    <div>
+                        <span class="text-sm font-medium capitalize">${e.category}</span>
+                        <span class="text-xs text-gray-400 ml-2">${e.date}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold">₹${e.amount}</span>
+                        <button onclick="removeDailyExpense(${e.id})" class="text-red-400 hover:text-red-300">
+                            <i class="fas fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Reports
+        function generateWeeklyReport() {
+            const weeks = [[], [], [], []];
+            const now = new Date();
+            
+            userData.dailyExpenses.forEach(e => {
+                const date = new Date(e.date);
+                const dayOfMonth = date.getDate();
+                const weekIdx = Math.min(3, Math.floor((dayOfMonth - 1) / 7));
+                if (date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()) {
+                    weeks[weekIdx].push(e);
+                }
+            });
+            
+            weeks.forEach((week, idx) => {
+                const total = week.reduce((sum, e) => sum + e.amount, 0);
+                document.getElementById(`week-${idx + 1}-total`).textContent = formatCurrency(total);
+            });
+            
+            const ctx = document.getElementById('weekly-comparison-chart').getContext('2d');
+            if (charts.weeklyComp) charts.weeklyComp.destroy();
+            
+            charts.weeklyComp = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{
+                        data: weeks.map(w => w.reduce((sum, e) => sum + e.amount, 0)),
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+            
+            const totals = weeks.map(w => w.reduce((sum, e) => sum + e.amount, 0));
+            const avg = totals.reduce((a, b) => a + b, 0) / 4;
+            const maxWeek = totals.indexOf(Math.max(...totals)) + 1;
+            
+            document.getElementById('weekly-insights').innerHTML = `
+                <div class="glass-card p-4 rounded-lg text-sm space-y-1">
+                    <p class="font-semibold text-blue-300">Weekly Analytics Insights</p>
+                    <p class="text-gray-400">Peak spending registered in Week ${maxWeek}. Average weekly expense: ${formatCurrency(avg)}.</p>
+                    ${totals[3] > avg * 1.2 ? '<p class="text-yellow-400 font-semibold mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Current week spending is significantly above average.</p>' : ''}
+                </div>
+            `;
+        }
+        
+        function initMonthlyExpense() {
+            document.getElementById('month-select').value = new Date().getMonth();
+            loadMonthData();
+        }
+        
+        function loadMonthData() {
+            const month = parseInt(document.getElementById('month-select').value);
+            const year = new Date().getFullYear();
+            
+            const monthExpenses = userData.dailyExpenses.filter(e => {
+                const date = new Date(e.date);
+                return date.getMonth() === month && date.getFullYear() === year;
+            });
+            
+            const total = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const budget = userData.income * 0.8;
+            const remaining = budget - total;
+            
+            document.getElementById('month-total-spent').textContent = formatCurrency(total);
+            document.getElementById('month-budget').textContent = formatCurrency(budget);
+            document.getElementById('month-remaining').textContent = formatCurrency(remaining);
+            document.getElementById('month-remaining').className = `text-2xl font-bold ${remaining < 0 ? 'text-red-400' : 'text-green-400'}`;
+            
+            const dailyTotals = {};
+            monthExpenses.forEach(e => {
+                const day = new Date(e.date).getDate();
+                dailyTotals[day] = (dailyTotals[day] || 0) + e.amount;
+            });
+            
+            const ctx = document.getElementById('monthly-daily-chart').getContext('2d');
+            if (charts.monthlyDaily) charts.monthlyDaily.destroy();
+            
+            charts.monthlyDaily = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(dailyTotals),
+                    datasets: [{
+                        label: 'Daily Spent',
+                        data: Object.values(dailyTotals),
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+            
+            const categories = {};
+            monthExpenses.forEach(e => {
+                categories[e.category] = (categories[e.category] || 0) + e.amount;
+            });
+            
+            const catContainer = document.getElementById('monthly-categories');
+            catContainer.innerHTML = Object.entries(categories)
+                .sort((a, b) => b[1] - a[1])
+                .map(([cat, amount]) => `
+                    <div class="flex justify-between items-center p-2 glass-card rounded-lg text-sm">
+                        <span class="capitalize font-medium text-gray-300">${cat}</span>
+                        <span class="font-bold text-white">₹${amount.toLocaleString()}</span>
+                    </div>
+                `).join('');
+        }
+        
+        function generateMonthlyReport() {
+            const month = new Date().getMonth();
+            const monthExpenses = userData.dailyExpenses.filter(e => new Date(e.date).getMonth() === month);
+            const totalExpense = monthExpenses.reduce((sum, e) => sum + e.amount, 0) + calculateTotalExpense();
+            const savings = userData.income - totalExpense;
+            
+            document.getElementById('report-income').textContent = formatCurrency(userData.income);
+            document.getElementById('report-expense').textContent = formatCurrency(totalExpense);
+            document.getElementById('report-savings').textContent = formatCurrency(savings);
+            
+            const ctx = document.getElementById('monthly-savings-chart').getContext('2d');
+            if (charts.monthlySavings) charts.monthlySavings.destroy();
+            
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+            const savingsData = months.map(() => savings * (0.8 + Math.random() * 0.4));
+            
+            charts.monthlySavings = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Accumulated Savings',
+                        data: savingsData,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        
+        // Multi-City Comparison
+        function initCityComparison() {
+            const userCityKey = userData.city || 'mumbai';
+            const userCityData = cityData[userCityKey] || { name: "Mumbai", state: "Maharashtra" };
+            const userState = userCityData.state || "Maharashtra";
+            
+            if (comparisonRows.length === 0) {
+                let secondCityKey = 'bangalore';
+                if (secondCityKey === userCityKey) {
+                    secondCityKey = 'delhi';
+                }
+                const secondCityData = cityData[secondCityKey] || { name: "Bangalore", state: "Karnataka" };
+                const secondState = secondCityData.state || "Karnataka";
+
+                comparisonRows = [
+                    { id: 1, state: userState, city: userCityKey, salary: userData.income || 50000 },
+                    { id: 2, state: secondState, city: secondCityKey, salary: userData.income || 50000 }
+                ];
+            } else {
+                // Ensure the first row always uses the user's current city
+                comparisonRows[0].city = userCityKey;
+                comparisonRows[0].state = userState;
+                comparisonRows[0].salary = userData.income || 50000;
+            }
+            renderComparisonRows();
+            runComparison();
+        }
+        
+        function runComparison() {
+            const cities = comparisonRows.map(r => r.city);
+            if (cities.some(c => !c)) {
+                alert('Please ensure all comparison rows have a city selected!');
+                return;
+            }
+            
+            // Check for duplicates
+            const duplicates = cities.filter((city, index) => cities.indexOf(city) !== index);
+            if (duplicates.length > 0) {
+                const dupNames = duplicates.map(c => cityData[c]?.name || c);
+                alert(`Error: Same city selected multiple times (${[...new Set(dupNames)].join(', ')}). Please compare unique cities.`);
+                return;
+            }
+            
+            renderMultiCityCharts(cities);
+        }
+        
+        function renderMultiCityCharts(cities) {
+            const ctx1 = document.getElementById('multi-city-bar-chart').getContext('2d');
+            if (charts.multiBar) charts.multiBar.destroy();
+            
+            const expenses = cities.map(c => {
+                const city = cityData[c];
+                if (!city) return 20000;
+                const family = userData.profile.familySize || 2;
+                return (city.food + city.grocery + city.rent + city.transport + city.utilities) * family;
+            });
+            
+            charts.multiBar = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: cities.map(c => cityData[c]?.name || c),
+                    datasets: [{
+                        label: 'Estimated Cost',
+                        data: expenses,
+                        backgroundColor: cities.map((_, i) => {
+                            const mediumColors = ['#6366f1', '#10b981', '#f59e0b', '#06b6d4', '#f43f5e', '#8b5cf6'];
+                            return mediumColors[i % mediumColors.length];
+                        }),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+            
+            const ctx2 = document.getElementById('multi-city-radar-chart').getContext('2d');
+            if (charts.multiRadar) charts.multiRadar.destroy();
+            
+            const categories = ['Food', 'Rent', 'Transport', 'Utilities', 'Education'];
+            
+            charts.multiRadar = new Chart(ctx2, {
+                type: 'radar',
+                data: {
+                    labels: categories,
+                    datasets: cities.map((c, i) => {
+                        const city = cityData[c];
+                        return {
+                            label: city?.name || c,
+                            data: city ? [
+                                city.food,
+                                city.rent / 10,
+                                city.transport,
+                                city.utilities,
+                                city.education / 10
+                            ] : [0, 0, 0, 0, 0],
+                            borderColor: `hsl(${30 + i * 45}, 70%, 50%)`,
+                            backgroundColor: `hsla(${30 + i * 45}, 70%, 50%, 0.1)`,
+                            borderWidth: 1
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: 'white', font: { size: 9 } } }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255,255,255,0.1)' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            pointLabels: { color: '#9ca3af', font: { size: 10 } },
+                            ticks: { display: false }
+                        }
+                    }
+                }
+            });
+            
+            const catContainer = document.getElementById('category-charts-container');
+            catContainer.innerHTML = '';
+            
+            categories.forEach((cat, idx) => {
+                const canvasId = `cat-chart-${idx}`;
+                catContainer.innerHTML += `
+                    <div class="glass-card rounded-xl p-4">
+                        <h5 class="font-medium mb-2 text-sm text-gray-300">${cat} comparison</h5>
+                        <div class="h-48 relative">
+                            <canvas id="${canvasId}"></canvas>
+                        </div>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    const ctx = document.getElementById(canvasId).getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: cities.map(c => cityData[c]?.name || c),
+                            datasets: [{
+                                data: cities.map(c => {
+                                    const city = cityData[c];
+                                    if (!city) return 0;
+                                    const val = cat === 'Rent' ? city.rent : 
+                                               cat === 'Education' ? city.education :
+                                               city[cat.toLowerCase()];
+                                    return cat === 'Rent' || cat === 'Education' ? val / 10 : val;
+                                }),
+                                backgroundColor: idx % 2 === 0 ? '#f472b6' : '#a78bfa'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 9 } } },
+                                x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 9 } } }
+                            }
+                        }
+                    });
+                }, 50);
+            });
+            
+            const ctx3 = document.getElementById('savings-comparison-chart').getContext('2d');
+            if (charts.savingsComp) charts.savingsComp.destroy();
+            
+            const salaries = Array.from(document.querySelectorAll('.city-salary-input')).map(input => parseInt(input.value) || userData.income);
+            const savingsValues = expenses.map((exp, idx) => salaries[idx] - exp);
+            
+            charts.savingsComp = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: cities.map(c => cityData[c]?.name || c),
+                    datasets: [{
+                        data: savingsValues,
+                        backgroundColor: savingsValues.map(s => s > 0 ? 'rgba(134, 239, 172, 0.8)' : 'rgba(248, 113, 113, 0.8)'),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+        
+        // Forecast Lab
+        function updateForecast() {
+            const salaryGrowth = parseInt(document.getElementById('forecast-salary-growth').value);
+            const inflation = parseInt(document.getElementById('forecast-inflation').value);
+            const addChild = document.getElementById('forecast-child').checked;
+            const addLoan = document.getElementById('forecast-loan').checked;
+            
+            document.getElementById('forecast-salary-val').textContent = salaryGrowth + '%';
+            document.getElementById('forecast-inflation-val').textContent = inflation + '%';
+            
+            let income = userData.income;
+            let expense = calculateTotalExpense();
+            let emi = userData.emis.reduce((sum, e) => sum + e.monthlyEMI, 0);
+            
+            if (addChild) expense += 15000;
+            if (addLoan) emi += 10000;
+            
+            const labels = [];
+            const savingsData = [];
+            let accumulated = 0;
+            
+            for (let year = 0; year <= 5; year++) {
+                labels.push(`Year ${year}`);
+                if (year > 0) {
+                    income = income * (1 + salaryGrowth / 100);
+                    expense = expense * (1 + inflation / 100);
+                }
+                const yearlySavings = (income - expense - emi) * 12;
+                accumulated += yearlySavings;
+                savingsData.push(accumulated);
+            }
+            
+            const ctx = document.getElementById('forecast-chart').getContext('2d');
+            if (charts.forecast) charts.forecast.destroy();
+            
+            charts.forecast = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: savingsData,
+                        borderColor: '#10b981',
+                        fill: true,
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+            
+            document.getElementById('forecast-total-savings').textContent = formatCurrency(accumulated);
+            
+            const finalSavings = savingsData[savingsData.length - 1];
+            const riskEl = document.getElementById('forecast-risk');
+            if (finalSavings < 0) {
+                riskEl.textContent = 'High';
+                riskEl.className = 'text-2xl font-bold text-red-400';
+            } else if (finalSavings < 300000) {
+                riskEl.textContent = 'Medium';
+                riskEl.className = 'text-2xl font-bold text-yellow-400';
+            } else {
+                riskEl.textContent = 'Low';
+                riskEl.className = 'text-2xl font-bold text-green-400';
+            }
+            
+            const annualExp = (expense + emi) * 12;
+            const fiYears = annualExp > 0 ? Math.ceil((annualExp * 25) / (accumulated / 5)) : 0;
+            document.getElementById('forecast-fi').textContent = fiYears > 50 ? '50+ Years' : `${fiYears} Years`;
+        }
+        
+        // AI Chat Assistant operations
+        function quickAsk(question) {
+            document.getElementById('chat-input').value = question;
+            sendChatMessage();
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addChatMessage(message, 'user');
+            input.value = '';
+            showTyping();
+            
+            try {
+                const res = await fetch('/api/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message,
+                        user_id: currentUser.id
+                    })
+                });
+                
+                removeTyping();
+                if (!res.ok) throw new Error("AI Server Error");
+                
+                const data = await res.json();
+                addChatMessage(data.response, 'ai');
+            } catch (err) {
+                removeTyping();
+                addChatMessage("Unable to load response from relational database server.", 'ai');
+            }
+        }
+
+
+        
+        function addChatMessage(text, sender) {
+            const container = document.getElementById('chat-container');
+            const div = document.createElement('div');
+            div.className = 'chat-message flex gap-3 ' + (sender === 'user' ? 'flex-row-reverse' : '');
+            
+            if (sender === 'user') {
+                div.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div class="glass-card rounded-2xl rounded-tr-none p-4 max-w-[80%] bg-blue-600/20">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                `;
+            } else {
+                div.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <div class="glass-card rounded-2xl rounded-tl-none p-4 max-w-[80%]">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                `;
+            }
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function showTyping() {
+            const container = document.getElementById('chat-container');
+            const div = document.createElement('div');
+            div.id = 'typing-indicator';
+            div.className = 'chat-message flex gap-3';
+            div.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-robot text-white"></i>
+                </div>
+                <div class="glass-card rounded-2xl rounded-tl-none p-4">
+                    <div class="flex gap-1">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function removeTyping() {
+            document.getElementById('typing-indicator')?.remove();
+        }
+        
+        function showProfileEarningSalaries(memberSalaries = null) {
+            const num = parseInt(document.getElementById('profile-earning').value) || 1;
+            const container = document.getElementById('profile-salaries-container');
+            if (!container) return;
+            
+            // Read current input values so we don't lose typed data
+            const existingInputs = Array.from(container.querySelectorAll('.profile-member-salary'));
+            const currentValues = existingInputs.map(input => parseInt(input.value) || 0);
+            
+            container.innerHTML = '';
+            for (let i = 1; i <= num; i++) {
+                // Determine initial salary value
+                let salaryVal = 0;
+                if (memberSalaries && memberSalaries[i - 1] !== undefined) {
+                    salaryVal = memberSalaries[i - 1];
+                } else if (currentValues[i - 1] !== undefined) {
+                    salaryVal = currentValues[i - 1];
+                } else if (i === 1 && num === 1) {
+                    salaryVal = userData.income || 0;
+                } else if (userData.income && num > 1) {
+                    // Default split
+                    salaryVal = Math.round(userData.income / num);
+                }
+                
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="block text-xs text-gray-400 mb-1">Member ${i} Monthly Salary (₹)</label>
+                    <input type="number" class="profile-member-salary input-field w-full px-3 py-2 rounded-lg text-sm" 
+                           placeholder="Salary" value="${salaryVal}" oninput="recalculateProfileTotalIncome()">
+                `;
+                container.appendChild(div);
+            }
+            recalculateProfileTotalIncome();
+        }
+        
+        function recalculateProfileTotalIncome() {
+            const salaries = Array.from(document.querySelectorAll('.profile-member-salary')).map(input => parseInt(input.value) || 0);
+            const total = salaries.reduce((a, b) => a + b, 0);
+            document.getElementById('profile-income').value = total;
+        }
+
+        // Profile update operation
+        async function saveProfile() {
+            const age = parseInt(document.getElementById('profile-age').value);
+            const gender = document.getElementById('profile-gender').value;
+            const city = document.getElementById('profile-city').value;
+            const familySize = parseInt(document.getElementById('profile-family').value);
+            const income = parseInt(document.getElementById('profile-income').value) || 0;
+            const earningMembers = parseInt(document.getElementById('profile-earning').value) || 1;
+            const kids = parseInt(document.getElementById('profile-kids').value) || 0;
+            const earningSalaries = Array.from(document.querySelectorAll('.profile-member-salary')).map(input => parseInt(input.value) || 0);
+            
+            try {
+                const res = await fetch('/api/user/profile/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUser.id,
+                        name: currentUser.name,
+                        age, gender, city, familySize, income, earningMembers, kids, earningSalaries
+                    })
+                });
+                
+                if (res.ok) {
+                    currentUser.age = age;
+                    currentUser.gender = gender;
+                    userData.city = city;
+                    userData.profile.familySize = familySize;
+                    userData.profile.earningMembers = earningMembers;
+                    userData.profile.kids = kids;
+                    userData.profile.earningSalaries = earningSalaries;
+                    userData.income = income;
+                    
+                    alert('Profile updated successfully!');
+                    updateDashboard();
+                }
+            } catch (err) {
+                console.error("Profile save error:", err);
+            }
+        }
+        
+        // Formatter Helper
+        function formatCurrency(amount) {
+            if (amount >= 100000) return '₹' + (amount / 100000).toFixed(2) + 'L';
+            if (amount >= 1000) return '₹' + (amount / 1000).toFixed(1) + 'K';
+            return '₹' + amount.toLocaleString();
+        }
+        
+        // ─── Live Data Refresh & Status ──────────────────────────────────────
+        let _statusPollTimer = null;
+        
+        async function checkDataStatus() {
+            try {
+                const res = await fetch('/api/data/status');
+                if (!res.ok) return;
+                const data = await res.json();
+                updateDataStatusPill(data);
+            } catch (err) {
+                setStatusPill('gray', 'Offline', '');
+            }
+        }
+        
+        function updateDataStatusPill(data) {
+            const state = data.refresh_state?.state || 'idle';
+            const cities = data.cities || [];
+            const lastUpdated = cities.length > 0 ? cities[0].last_updated : null;
+            
+            if (state === 'running') {
+                setStatusPill('yellow', 'Syncing live data...', '');
+                // Continue polling
+                if (!_statusPollTimer) {
+                    _statusPollTimer = setInterval(checkDataStatus, 3000);
+                }
+            } else {
+                if (_statusPollTimer) { clearInterval(_statusPollTimer); _statusPollTimer = null; }
+                
+                if (state === 'error') {
+                    setStatusPill('red', 'Data sync failed', '');
+                } else if (cities.length > 0) {
+                    const ts = lastUpdated ? new Date(lastUpdated).toLocaleDateString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+                    setStatusPill('green', `Live data: ${cities.length} cities`, ts);
+                } else {
+                    setStatusPill('gray', 'No data yet', '');
+                }
+                // Re-load city data into JS state after refresh
+                loadCityData();
+            }
+        }
+        
+        function setStatusPill(color, text, sub) {
+            const colorMap = {
+                green: 'bg-green-400',
+                yellow: 'bg-yellow-400 animate-pulse',
+                red: 'bg-red-400',
+                gray: 'bg-gray-500 animate-pulse'
+            };
+            document.getElementById('data-status-dot').className = `w-2 h-2 rounded-full ${colorMap[color] || colorMap.gray}`;
+            document.getElementById('data-status-text').textContent = text;
+            document.getElementById('data-last-updated').textContent = sub ? `· ${sub}` : '';
+        }
+        
+        async function triggerDataRefresh() {
+            const btn = document.getElementById('refresh-btn');
+            const icon = document.getElementById('refresh-icon');
+            btn.disabled = true;
+            icon.classList.add('fa-spin');
+            setStatusPill('yellow', 'Refresh triggered...', '');
+            
+            try {
+                const res = await fetch('/api/data/refresh', { method: 'POST' });
+                const data = await res.json();
+                setStatusPill('yellow', 'Syncing live data...', '');
+                // Poll status every 3s
+                if (_statusPollTimer) clearInterval(_statusPollTimer);
+                _statusPollTimer = setInterval(async () => {
+                    await checkDataStatus();
+                    // Stop spinner when done
+                    const sr = await fetch('/api/data/status');
+                    const sd = await sr.json();
+                    if (sd.refresh_state?.state !== 'running') {
+                        btn.disabled = false;
+                        icon.classList.remove('fa-spin');
+                    }
+                }, 3000);
+            } catch (err) {
+                setStatusPill('red', 'Refresh failed', '');
+                btn.disabled = false;
+                icon.classList.remove('fa-spin');
+            }
+        }
+        
+        // Auto-check status on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(checkDataStatus, 2000);
+        });
+    </script>
+</body>
+</html>
